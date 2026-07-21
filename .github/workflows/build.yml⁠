@@ -2,34 +2,40 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "master" ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 20
 
-      - name: Setup Java
-        uses: actions/setup-java@v3
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Build APK with Bubblewrap
+      - name: Build Android APK
         run: |
-          npm install -g @bubblewrap/cli
-          npx @bubblewrap/cli init --manifest=manifest.json
-          npx @bubblewrap/cli build
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Repton" "com.repton.game" --web-dir .
+          npx cap add android
+          npx cap sync
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-      - name: Save APK Artifact
-        uses: actions/upload-artifact@v3
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
         with:
           name: Repton-APK
-          path: ./*.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
