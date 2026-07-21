@@ -23,11 +23,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Prepare Web Assets
+        run: |
+          mkdir -p www
+          cp index.html www/
+          cp manifest.json www/ 2>/dev/null || true
+
       - name: Build Android APK
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "Repton" "com.repton.game" --web-dir .
+          npx cap init "Repton" "com.repton.game" --web-dir www
           npx cap add android
           npx cap sync
           cd android
