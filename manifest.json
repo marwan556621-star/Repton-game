@@ -1,0 +1,15 @@
+{
+  "name": "Repton Original",
+  "short_name": "Repton",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/512/000000/00FF00?text=REPTON",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
