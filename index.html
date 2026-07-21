@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Repton Original</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    * { box-sizing: border-box; touch-action: manipulation; user-select: none; }
+    body { background: #000; color: #fff; font-family: monospace; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+    #ui { margin-bottom: 8px; font-size: 16px; color: #0f0; text-align: center; }
+    canvas { border: 4px solid #00f; background: #000; image-rendering: pixelated; width: 90vw; max-width: 400px; height: 90vw; max-height: 400px; }
+    .dpad { display: grid; grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(3, 60px); gap: 5px; margin-top: 15px; }
+    .btn { background: #222; border: 2px solid #555; color: #fff; font-size: 22px; font-weight: bold; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .btn:active { background: #0f0; color: #000; }
+    .empty-btn { visibility: hidden; }
+  </style>
+</head>
+<body>
+
+<div id="ui">REPTON | DIAMONDS: <span id="diamonds">0</span></div>
+<canvas id="game" width="320" height="320"></canvas>
+
+<!-- Touch Controls for Android -->
+<div class="dpad">
+  <div class="empty-btn"></div>
+  <div class="btn" onclick="move(0, -1)">▲</div>
+  <div class="empty-btn"></div>
+  <div class="btn" onclick="move(-1, 0)">◀</div>
+  <div class="empty-btn"></div>
+  <div class="btn" onclick="move(1, 0)">▶</div>
+  <div class="empty-btn"></div>
+  <div class="btn" onclick="move(0, 1)">▼</div>
+  <div class="empty-btn"></div>
+</div>
+
+<script>
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const TILE = { EMPTY: 0, WALL: 1, DIRT: 2, DIAMOND: 3, ROCK: 4, PLAYER: 5 };
+  const COLORS = { 0: '#000', 1: '#00F', 2: '#8B4513', 3: '#F0F', 4: '#FF0', 5: '#0F0' };
+
+  const GRID_SIZE = 16;
+  const TILE_SIZE = canvas.width / GRID_SIZE;
+  let diamondsCount = 0;
+
+  let grid = [
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,5,2,2,4,2,3,2,2,4,2,2,3,2,2,1],
+    [1,2,1,1,2,1,1,2,1,1,2,1,1,2,2,1],
+    [1,2,2,3,4,2,2,3,2,4,2,3,2,2,2,1],
+    [1,1,1,2,1,1,1,2,1,1,1,2,1,1,2,1],
+    [1,3,2,4,2,3,2,4,2,3,2,4,2,3,2,1],
+    [1,2,1,1,2,1,1,2,1,1,2,1,1,2,2,1],
+    [1,2,2,3,2,2,3,2,2,3,2,2,3,2,2,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+  ];
+
+  let player = { x: 1, y: 1 };
+
+  function countDiamonds() {
+    diamondsCount = 0;
+    for (let r of grid) for (let c of r) if (c === TILE.DIAMOND) diamondsCount++;
+    document.getElementById('diamonds').innerText = diamondsCount;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let y = 0; y < grid.length; y++) {
+      for (let x = 0; x < grid[y].length; x++) {
+        let type = grid[y][x];
+        ctx.fillStyle = COLORS[type];
+        if (type === TILE.ROCK) {
+          ctx.beginPath();
+          ctx.arc(x * TILE_SIZE + TILE_SIZE/2, y * TILE_SIZE + TILE_SIZE/2, TILE_SIZE/2 - 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (type === TILE.DIAMOND) {
+          ctx.fillRect(x * TILE_SIZE + 4, y * TILE_SIZE + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+        } else if (type !== TILE.EMPTY) {
+          ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE - 1, TILE_SIZE - 1);
+        }
+      }
+    }
+  }
+
+  function move(dx, dy) {
+    let nx = player.x + dx;
+    let ny = player.y + dy;
+    let target = grid[ny][nx];
+
+    if (target === TILE.EMPTY || target === TILE.DIRT) {
+      stepTo(nx, ny);
+    } else if (target === TILE.DIAMOND) {
+      stepTo(nx, ny);
+      countDiamonds();
+    } else if (target === TILE.ROCK && dy === 0) {
+      let pushX = nx + dx;
+      if (grid[ny][pushX] === TILE.EMPTY) {
+        grid[ny][pushX] = TILE.ROCK;
+        stepTo(nx, ny);
+      }
+    }
+  }
+
+  function stepTo(nx, ny) {
+    grid[player.y][player.x] = TILE.EMPTY;
+    player.x = nx;
+    player.y = ny;
+    grid[player.y][player.x] = TILE.PLAYER;
+    draw();
+  }
+
+  // Falling Boulders & Rolling Physics
+  setInterval(() => {
+    for (let y = grid.length - 2; y >= 0; y--) {
+      for (let x = 0; x < grid[y].length; x++) {
+        if (grid[y][x] === TILE.ROCK) {
+          if (grid[y + 1][x] === TILE.EMPTY) {
+            grid[y][x] = TILE.EMPTY;
+            grid[y + 1][x] = TILE.ROCK;
+          } else if ([TILE.ROCK, TILE.WALL, TILE.DIAMOND].includes(grid[y + 1][x])) {
+            if (grid[y][x - 1] === TILE.EMPTY && grid[y + 1][x - 1] === TILE.EMPTY) {
+              grid[y][x] = TILE.EMPTY;
+              grid[y][x - 1] = TILE.ROCK;
+            } else if (grid[y][x + 1] === TILE.EMPTY && grid[y + 1][x + 1] === TILE.EMPTY) {
+              grid[y][x] = TILE.EMPTY;
+              grid[y][x + 1] = TILE.ROCK;
+            }
+          }
+        }
+      }
+    }
+    draw();
+  }, 200);
+
+  countDiamonds();
+  draw();
+</script>
+</body>
+</html>
